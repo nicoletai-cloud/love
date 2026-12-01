@@ -81,6 +81,7 @@ button.go:disabled{opacity:.6}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .note-tip{background:var(--soft);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;font-size:15px;margin:-4px 0 6px}
 [hidden]{display:none!important}
+.g2{display:grid;grid-template-columns:1fr 124px;gap:8px}.rc[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -194,21 +195,29 @@ button.go:disabled{opacity:.6}
     d.innerHTML = '<div class="qrow"><label class="q"><span class="bn"></span></label><button type="button" class="rm">移除</button></div>' +
       '<div class="leg">去程</div>' +
       '<label class="q" style="font-size:15px">上車時間<b>*</b></label><input type="time" class="bT">' +
+      '<div class="g2"><div><label class="q" style="font-size:15px">去程聯絡人稱呼<b>*</b></label><input class="cN1" placeholder="例：王阿姨"></div><div><label class="q" style="font-size:15px">人數<b>*</b></label><input class="cX1" type="number" inputmode="numeric" min="1" max="6" placeholder="最多 6 位"></div></div>' +
+      '<label class="q" style="font-size:15px">去程聯絡人電話<b>*</b></label><input class="cP1" type="tel" inputmode="tel" placeholder="09xxxxxxxx">' +
       '<label class="q" style="font-size:15px">上車地點<b>*</b></label><input class="bF" placeholder="完整地址或社區名稱">' +
-      '<label class="q" style="font-size:15px">下車地點<b>*</b></label><input class="bD" placeholder="宴會館名稱或地址">' +
+      '<label class="q" style="font-size:15px">目的地<b>*</b></label><input class="bD" placeholder="宴會館名稱或地址">' +
       '<label class="retck"><input type="checkbox" class="bR" checked> 這台需要回程</label>' +
       '<div class="legsub"><div class="leg">回程</div>' +
-      '<label class="q" style="font-size:15px">回程出發時間<small>可先填寫大致時間，用車前一週確認用車時間</small></label><input type="time" class="rT">' +
+      '<label class="q" style="font-size:15px">回程上車時間<small>可先填大致時間</small></label><input type="time" class="rT">' +
+      '<label class="retck"><input type="checkbox" class="rSame" checked> 回程聯絡人與去程相同</label>' +
+      '<div class="rc"><div class="g2"><div><label class="q" style="font-size:15px">回程聯絡人稱呼<b>*</b></label><input class="cN2" placeholder="例：李先生"></div><div><label class="q" style="font-size:15px">人數<b>*</b></label><input class="cX2" type="number" inputmode="numeric" min="1" max="6" placeholder="最多 6 位"></div></div>' +
+      '<label class="q" style="font-size:15px">回程聯絡人電話<b>*</b></label><input class="cP2" type="tel" inputmode="tel" placeholder="09xxxxxxxx"></div>' +
       '<label class="q" style="font-size:15px">回程上車地點</label><input class="rF">' +
-      '<label class="q" style="font-size:15px">回程下車地點</label><input class="rD"></div>';
+      '<label class="q" style="font-size:15px">回程下車地點</label><input class="rD"></div>' +
+      '<label class="q" style="font-size:14px">備註<small>選填 (長輩、嬰兒座椅、行李等)</small></label><input class="cM" placeholder="沒有可留空">';
     var tm = function(v){ return /^\d{1,2}:\d{2}$/.test(v || '') ? ('0' + v).slice(-5) : ''; };
     d.querySelector('.bT').value = tm(r.t); d.querySelector('.bF').value = r.from || ''; d.querySelector('.bD').value = r.to || '';
     d.querySelector('.rT').value = tm(r.rt); d.querySelector('.rF').value = r.rfrom || ''; d.querySelector('.rD').value = r.rto || '';
     d.querySelector('.bR').checked = !r.noRet;
-    function sync(){ var on = d.querySelector('.bR').checked; d.querySelector('.legsub').hidden = !on;
+    ['cN1','cP1','cX1','cN2','cP2','cX2','cM'].forEach(function(k){ d.querySelector('.' + k).value = r[k] == null ? '' : r[k]; });
+    d.querySelector('.rSame').checked = r.rSame !== false && r.rSame !== 'false';
+    function sync(){ var on = d.querySelector('.bR').checked; d.querySelector('.legsub').hidden = !on; d.querySelector('.rc').hidden = d.querySelector('.rSame').checked;
       d.querySelector('.rF').placeholder = d.querySelector('.bD').value.trim() || '預設＝去程下車地點';
       d.querySelector('.rD').placeholder = d.querySelector('.bF').value.trim() || '預設＝去程上車地點'; }
-    d.querySelector('.bF').addEventListener('input', sync); d.querySelector('.bD').addEventListener('input', sync); d.querySelector('.bR').addEventListener('change', sync); sync();
+    d.querySelector('.bF').addEventListener('input', sync); d.querySelector('.bD').addEventListener('input', sync); d.querySelector('.bR').addEventListener('change', sync); d.querySelector('.rSame').addEventListener('change', sync); sync();
     d.querySelector('.rm').onclick = function(){ if (bBlocks().length > 1){ d.remove(); bNum(); } };
     $('bStops').appendChild(d); bNum(); return d;
   }
@@ -237,7 +246,9 @@ button.go:disabled{opacity:.6}
   $('cAdd').onclick = function(){ var d = cRow({}); d.querySelector('.cN').focus(); };
   function bVals(){ return bBlocks().map(function(d){
     if (SHUT){ var f = d.querySelector('.bF').value.trim(), t2 = d.querySelector('.bD').value.trim(), ret = d.querySelector('.bR').checked;
-      return { t: d.querySelector('.bT').value, from: f, via: '', to: t2, noRet: !ret, rt: ret ? d.querySelector('.rT').value : '', rfrom: ret ? (d.querySelector('.rF').value.trim() || t2) : '', rto: ret ? (d.querySelector('.rD').value.trim() || f) : '', el: d }; }
+      var g = function(k){ return d.querySelector('.' + k).value.trim(); }, same = !ret || d.querySelector('.rSame').checked;
+      return { t: d.querySelector('.bT').value, from: f, via: '', to: t2, noRet: !ret, rt: ret ? d.querySelector('.rT').value : '', rfrom: ret ? (d.querySelector('.rF').value.trim() || t2) : '', rto: ret ? (d.querySelector('.rD').value.trim() || f) : '',
+        cN1: g('cN1'), cP1: g('cP1'), cX1: g('cX1'), rSame: same, cN2: same ? '' : g('cN2'), cP2: same ? '' : g('cP2'), cX2: same ? '' : g('cX2'), cM: g('cM'), el: d }; }
     return { t: d.querySelector('.bT').value, from: d.querySelector('.bF').value.trim(), via: d.querySelector('.bV').value.trim(), to: d.querySelector('.bD').value.trim(), el: d }; }); }
   $('bAdd').onclick = function(){ var d = bStopEl({}); d.querySelector('.bT').focus(); };
   // 2026-11-12 Nicole：貴賓接送用禮車車款，系統傳來的是車款代號（例 c:ALP 10 台），換成車名，不顯示台數（單程是算趟數）
@@ -251,7 +262,7 @@ button.go:disabled{opacity:.6}
       if (SHUT){ document.title = '貴賓接送行程確認｜好好禮車'; $('h1').textContent = '貴賓接送行程確認';
         $('lead').textContent = '謝謝您預約好好禮車的婚宴貴賓接送。\n請留下用車當天的聯絡人，並填寫每一台車的去程與回程。\n\n時間尚未定案也沒關係，可先填寫大致內容；出發前一天，我們會提供車輛資訊及司機聯絡方式。';
         var sh = $('busBox').querySelector('.sec'); if (sh){ sh.querySelector('h2').innerHTML = '<i>02</i>每台接送安排'; sh.querySelector('p').textContent = '每一台車請填寫去程的上車時間與地點；回程地點預設為去程地點反過來，不同再修改。\n回程出發時間可先填寫大致時間，用車前一週會再與您確認用車時間。'; }
-        $('bAdd').textContent = '＋ 新增一台'; $('bNote').placeholder = '例：第 2 台有長輩需要協助上下車';
+        $('bAdd').textContent = '＋ 新增一台'; $('bNote').closest('.field').hidden = true; $('bNote').placeholder = '例：第 2 台有長輩需要協助上下車';
         $('s1t').textContent = '訂車人'; $('s1p').textContent = '請留下訂車人的聯絡方式；如有婚顧或其他聯絡人，可以一併新增。';
         $('bNameL').textContent = '訂車人姓名'; $('bPhoneL').textContent = '訂車人電話'; $('bPhoneH').textContent = '請填寫方便聯繫的手機號碼。'; $('cBox').hidden = false;
       } else {
@@ -418,13 +429,18 @@ button.go:disabled{opacity:.6}
       var n = bBlocks().indexOf(V[i].el) + 1;
       if (!V[i].t) return fail('請填寫第 ' + n + U + '的' + (SHUT ? '去程上車時間' : '時間'), V[i].el.querySelector('.bT'));
       if (!V[i].from) return fail('請填寫第 ' + n + U + '的' + (SHUT ? '去程' : '') + '上車地點', V[i].el.querySelector('.bF'));
-      if (!V[i].to) return fail('請填寫第 ' + n + U + '的' + (SHUT ? '去程' : '') + '下車地點', V[i].el.querySelector('.bD'));
+      if (!V[i].to) return fail('請填寫第 ' + n + U + '的' + (SHUT ? '目的地' : '下車地點'), V[i].el.querySelector('.bD'));
+      if (SHUT){ var E = V[i].el, ck = function(k, lb, re){ var v = V[i][k]; if (!v || (re && !re.test(v))) { fail((v ? '格式不正確：' : '請填寫：') + '第 ' + n + ' 台的' + lb, E.querySelector('.' + k)); return true; } };
+        var PH = /^[0-9+\-\s()]{8,20}$/, PX = /^[1-6]$/;
+        if (ck('cN1', '去程聯絡人稱呼') || ck('cX1', '去程人數 (1–6 位)', PX) || ck('cP1', '去程聯絡人電話', PH)) return;
+        if (!V[i].noRet && !V[i].rSame && (ck('cN2', '回程聯絡人稱呼') || ck('cX2', '回程人數 (1–6 位)', PX) || ck('cP2', '回程聯絡人電話', PH))) return; }
     }
-    var lines = SHUT ? [].concat.apply([], V.map(function(v, i){ var L = ['第 ' + (i + 1) + ' 台 去程 ' + v.t + ' 上車:' + v.from + ' → 下車:' + v.to];
-        L.push(v.noRet ? '第 ' + (i + 1) + ' 台 不需要回程' : '第 ' + (i + 1) + ' 台 回程 ' + (v.rt || '時間待定') + ' 上車:' + v.rfrom + ' → 下車:' + v.rto); return L; }))
+    var lines = SHUT ? [].concat.apply([], V.map(function(v, i){ var N = '第 ' + (i + 1) + ' 台 ', L = [N + '去程 ' + v.t + ' 上車:' + v.from + ' → 下車:' + v.to + ' | 聯絡人:' + v.cN1 + ' ' + v.cP1 + ' | ' + v.cX1 + ' 人'];
+        L.push(v.noRet ? N + '不需要回程' : N + '回程 ' + (v.rt || '時間待定') + ' 上車:' + v.rfrom + ' → 下車:' + v.rto + ' | 聯絡人:' + (v.rSame ? '同去程' : v.cN2 + ' ' + v.cP2 + ' | ' + v.cX2 + ' 人'));
+        if (v.cM) L.push(N + '備註:' + v.cM); return L; }))
       : V.map(function(v){ return v.t + ' ' + ['上車:' + v.from, v.via ? '中停:' + v.via : '', '下車:' + v.to].filter(Boolean).join(' → '); });
     var body = { action: 'wedForm', bus: '1', hp: $('hp').value, no: $('no').value.trim(), role: nm, rel: '當天聯絡人', phone: ph, start: V[0].t, meet: V[0].from, route: lines.join('\n'), note: $('bNote').value.trim(),
-      busStops: JSON.stringify(V.map(function(v){ return SHUT ? { t: v.t, from: v.from, via: '', to: v.to, rt: v.rt, rfrom: v.rfrom, rto: v.rto, noRet: v.noRet } : { t: v.t, from: v.from, via: v.via, to: v.to }; })) };
+      busStops: JSON.stringify(V.map(function(v){ return SHUT ? { t: v.t, from: v.from, via: '', to: v.to, rt: v.rt, rfrom: v.rfrom, rto: v.rto, noRet: v.noRet, cN1: v.cN1, cP1: v.cP1, cX1: v.cX1, rSame: v.rSame, cN2: v.cN2, cP2: v.cP2, cX2: v.cX2, cM: v.cM } : { t: v.t, from: v.from, via: v.via, to: v.to }; })) };
     if (SHUT){ body.shuttle = '1'; body.rel = '訂車人'; var C = cVals();
       if (C.length){ body.contacts = JSON.stringify(C); var cl = C.map(function(c){ return '其他聯絡人：' + [c.name, c.rel ? '(' + c.rel + ')' : '', c.phone].filter(Boolean).join(' '); });
         body.note = cl.concat(body.note ? [body.note] : []).join('\n'); } }
