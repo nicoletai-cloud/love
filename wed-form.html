@@ -312,6 +312,7 @@ button.go:disabled{opacity:.6}
     if (j.bus){ setBus(j.bus); return; }
     if (+j.hours > 0){ PLAN = +j.hours; hoursTip(); }
     if (Array.isArray(j.deco) && j.deco.length){ DECO = j.deco.filter(function(z){ return z && z.code; }); renderDeco(); }
+    if (j.noDeco && typeof noDecoOpt === 'function') noDecoOpt();
     var P = j.places;
     if (P && typeof P === 'object'){ setChips('meetL', P.meet); setChips('wedL', P.wed); if (Array.isArray(P.stop) && P.stop.length){ STOPS = P.stop.slice(); refreshStops(); } renderRoute(); }
   }).catch(function(){});
@@ -361,6 +362,16 @@ button.go:disabled{opacity:.6}
   }
   $('signOn').addEventListener('change', function(){ $('signBox').hidden = !this.checked; if (this.checked) $('signName').focus(); decoSum(); });
   document.querySelector('[data-pick="deco"]').addEventListener('click', function(){ setTimeout(function(){ $('decoBox').hidden = pick.deco !== '指定車頭彩'; }, 0); });
+  /* 2026-12-05 Nicole：個別訂單取消「指定車頭彩」選項（例：用車日太趕來不及準備）；後台資料帶 noDeco 也會關掉 */
+  var NO_DECO = ['20261207TPNTP01'];
+  function noDecoOpt(){
+    var box = document.querySelector('[data-pick="deco"]'); if (!box) return;
+    [].forEach.call(box.querySelectorAll('.chip'), function(c){ if (c.textContent.trim() === '指定車頭彩') c.remove(); });
+    if (pick.deco === '指定車頭彩') pick.deco = '';
+    $('decoBox').hidden = true;
+    var h = box.parentNode.querySelector('.help'); if (h) h.textContent = '這張訂單用車日期較近，無法指定車頭彩款式，車頭彩由司機預備。';
+  }
+  if (NO_DECO.indexOf(String(no).toUpperCase()) >= 0) noDecoOpt();
   renderDeco();
 
   // 2026-10-24 Nicole：A 固定集合地點；其他地點按「新增地點」，用下拉選單選類型（迎娶／入房／宴客／證婚／其他），依序編為 B、C、D…
