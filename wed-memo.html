@@ -179,10 +179,12 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
   var J = null, pay = '';
   function post(body){ return fetch(BOT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); }); }
   function money(n){ return '$' + Math.round(+n || 0).toLocaleString('en-US'); }
+  /* 2026-12-09 nTai：月結單（幸福故事館）當天只收司機禮和甘蔗固定費，不寫尾款 */
+  function monTxt(bal, text){ return +bal > 0 ? '月結，用車當天只收' + (/甘蔗固定費/.test(String(text || '')) ? '司機禮＋甘蔗固定費 ' : '司機禮 ') + money(bal) : '月結，用車當天不用付款'; }
   function bad(t){ $('loading').hidden = true; $('bad').hidden = false; $('bad').textContent = t; }
   function md(d){ var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '/' + (+m[2]) + '/' + (+m[3]) : ''; }
   function tm(t){ var d = new Date(+t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function payTxt(p, bal){ return p === 'cash' ? '尾款付款方式：用車當天付現金' : p === 'transfer' ? '尾款付款方式：提前匯款' : p === 'split' ? '尾款付款方式：尾款匯款，司機禮現場交給司機' : p === 'paid' ? '尾款已付清' : '月結，不用支付尾款'; }
+  function payTxt(p, bal){ return p === 'cash' ? '尾款付款方式：用車當天付現金' : p === 'transfer' ? '尾款付款方式：提前匯款' : p === 'split' ? '尾款付款方式：尾款匯款，司機禮現場交給司機' : p === 'paid' ? '尾款已付清' : '月結'; }
   function setPay(p){ pay = p; Array.prototype.forEach.call(document.querySelectorAll('.opt'), function(b){ b.setAttribute('aria-pressed', b.dataset.pay === p ? 'true' : 'false'); }); }
   /* 2026-10-20 Nicole：車隊那幾行（車序｜車號｜駕駛｜車款｜電話｜緊急聯絡人）改用表格顯示；導航定位長網址改成短連結 */
   function fleetTbl(h){
@@ -230,7 +232,7 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
     if (kind === 'fix'){ $('dTitle').textContent = '已收到修改需求'; $('dSub').textContent = '我們會儘快更新確認單，\n再傳給你們核對一次。'; $('dTips').hidden = true; return; }
     if (J.share){ $('dCard').hidden = false; $('dCard').href = J.share; }   // 2026-10-20 確認後才看得到司機聯絡方式
     var nt = 'NT$ ' + Math.round(+J.bal || 0).toLocaleString('en-US');
-    if (J.mon){ $('dPay').textContent = '尾款・月結'; $('dAmt').textContent = ''; $('dText').textContent = '期待陪你們迎接美好的一天。'; }
+    if (J.mon){ $('dPay').textContent = monTxt(J.bal, J.text); $('dAmt').textContent = +J.bal > 0 ? nt : ''; $('dText').textContent = (+J.bal > 0 ? '請於用車當天交給現場禮車負責人，' : '') + '期待陪你們迎接美好的一天。'; }
     else if (J.done && J.redOn && +J.red > 0){ $('dPay').textContent = '尾款已收到・司機禮現場給'; $('dAmt').textContent = ''; $('dText').textContent = '用車當天請將司機禮 NT$ ' + Math.round(+J.red || 0).toLocaleString('en-US') + ' 交給現場禮車負責人，期待陪你們迎接美好的一天。'; }
     else if (J.done){ $('dPay').textContent = '尾款・已付清'; $('dAmt').textContent = ''; $('dText').textContent = '用車當天不需再付款，期待陪你們迎接美好的一天。'; }
     else if (pay === 'cash'){ $('dPay').textContent = '尾款・現金支付'; $('dAmt').textContent = nt; $('dText').textContent = '尾款與司機禮包可一起準備，當天交給車隊負責人即可，也可由親友轉交。'; }
@@ -294,7 +296,7 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
       if (P && !noPay && (P.mon || P.bal > 0)){
         var hw = P.how === 'cash' ? '用車當天付現金（請將尾款及司機禮包成一包，交給現場禮車負責人，可由親友轉交）' : P.how === 'transfer' ? '提前匯款（最晚用車前一天匯款完成，請勿於用車當天匯款）' : P.how === 'split' ? '尾款匯款 ' + money(P.bal - (+P.red || 0)) + '（最晚用車前一天），司機禮 ' + money(+P.red || 0) + ' 用車當天交給司機' : '';
         var st = P.done ? '✓ 尾款已收到，謝謝您' : ((P.how === 'transfer' || P.how === 'split') && P.sent ? '已回傳匯款資訊，對帳中' : '');
-        $('shPay').textContent = ['款項', P.mon ? '月結，不用支付尾款' : '尾款 ' + money(P.bal) + '（含司機禮）', hw ? '付款方式：' + hw : '', st, P.ot || ''].filter(Boolean).join('\n');
+        $('shPay').textContent = ['款項', P.mon ? monTxt(P.bal, j.text) : '尾款 ' + money(P.bal) + '（含司機禮）', hw ? '付款方式：' + hw : '', st, P.ot || ''].filter(Boolean).join('\n');
         $('shPay').hidden = false; $('shPayWrap').hidden = false; if (!P.mon && !P.done && P.bank){ $('shBankLbl').textContent = P.how === 'cash' ? '如需改用匯款，匯款帳戶如下' : '匯款帳戶'; $('shBankTxt').textContent = P.bank; $('shBank').hidden = false; }
       }
       var shareUrl = function(){ var u = new URL(location.href); u.searchParams.delete('p'); if (!$('shPayChk').checked) u.searchParams.set('p', '0'); return u.toString(); };
