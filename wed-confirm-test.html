@@ -164,7 +164,7 @@ button.go:disabled{opacity:.6}
       <div class="chips" data-pick="combo"><button type="button" class="chip">是</button><button type="button" class="chip">否</button></div></div>
     <!-- 2026-11-03 Nicole：地點清單第一個永遠是 A 集合地點（不能刪），新增的地點依序 B、C、D…，刪除後重新編號 -->
     <div class="field"><label class="q" for="meet">當天地點<b>*</b></label><div class="help">第一個 A 固定是集合地點；其他會去的地方按「＋ 新增地點」，選地點名稱，備註可以寫清楚，例如：迎娶地點／備註「女方家」。</div>
-      <div class="ptc"><div class="ph"><span><span class="pk">A</span>集合地點</span></div><input id="meetL" type="hidden" value="集合地點"><input id="meetN" maxlength="30" placeholder="備註（選填），例：男方家" aria-label="集合地點備註" style="margin-bottom:8px"><input id="meet" data-req placeholder="地址（含門牌號碼）"></div>
+      <div class="ptc"><div class="ph"><span><span class="pk">A</span>集合地點</span></div><input id="meetL" type="hidden" value="集合地點"><input id="meetN" maxlength="30" placeholder="備註（選填），例：男方家" aria-label="集合地點備註" style="margin-bottom:8px"><input id="meet" data-req placeholder="完整地址：縣市＋路名＋門牌號碼"></div>
     <div id="wedBox">
         <div id="pts"></div><button type="button" class="nl-add" id="ptAdd" style="width:100%;display:block">＋ 新增地點</button>
       <div hidden><input id="wed"><input id="start" type="time"><input id="back" type="time"><input id="restT" type="time"><input id="restAddr"><input id="dAddr"></div><!-- 舊欄位只留著相容舊資料 -->
@@ -325,7 +325,7 @@ button.go:disabled{opacity:.6}
   function ptsRender(){
     $('pts').innerHTML = PTS.map(function(z, i){ var k = PTL.charAt(i); return '<div class="ptc" data-pti="' + i + '"><div class="ph"><span><span class="pk">' + k + '</span><span class="pn">' + esc(ptName(i)) + '</span></span><button type="button" data-ptdel="' + i + '">✕ 刪除</button></div>' +
       '<div class="row2 ptn"><select data-pf="name" aria-label="' + k + ' 地點名稱"><option value="">選地點名稱</option>' + PT_NAMES.map(function(n){ return '<option' + (n === z.name ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select><input data-pf="note" maxlength="30" placeholder="備註（選填）" value="' + esc(z.note) + '" aria-label="' + k + ' 地點備註"></div>' +
-      '<input data-pf="addr" placeholder="地址（含門牌號碼）" value="' + esc(z.addr) + '" aria-label="' + k + ' 地址"></div>'; }).join('');
+      '<input data-pf="addr" placeholder="完整地址：縣市＋路名＋門牌號碼" value="' + esc(z.addr) + '" aria-label="' + k + ' 地址"></div>'; }).join('');
     $('ptAdd').hidden = PTS.length >= PTL.length; ptSync();
   }
   function ptsChanged(){ ptSync(); try { if (segReady){ segRead(); segRender(); } } catch (x) {} try { fireUi(); } catch (x) {} }
@@ -409,6 +409,7 @@ button.go:disabled{opacity:.6}
     $('loading').hidden = true; $('f').hidden = false; hoursTip();
   }
 
+  function addrOk(v){ v = String(v || '').replace(/\s/g, ''); return /[縣市]/.test(v) && /(路|街|大道|段|巷|弄|村|里|鄰)/.test(v) && /[0-9０-９一二三四五六七八九十百零〇]+(之[0-9０-９一二三四五六七八九十]+)?號/.test(v); }
   $('f').addEventListener('submit', function(e){
     e.preventDefault(); var miss = [];
     var loop = pick.mode === '單點繞圈';
@@ -432,6 +433,10 @@ button.go:disabled{opacity:.6}
     }
     if (!loop && !miss.length){ var sm = segCheck(); if (sm){ $('err').textContent = sm; return; } }
     if (miss.length){ $('err').textContent = '還有 ' + miss.length + ' 個欄位沒填喔'; miss[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    /* 2026-12-09 nTai：行前確認地址一定要完整（縣市＋路／街／村＋門牌號碼），司機才能集合；合約表單不改 */
+    var badA = [$('meet')].concat(loop ? [] : Array.prototype.slice.call(document.querySelectorAll('#pts [data-pf="addr"]'))).filter(function(el){ return el && !el.closest('[hidden]') && !addrOk(el.value); });
+    badA.forEach(function(el){ el.classList.add('bad'); });
+    if (badA.length){ $('err').textContent = '地址要填完整（縣市、路名或村里、門牌號碼），司機才找得到；還有 ' + badA.length + ' 個地址不完整'; badA[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     var badPh = ['phone'].concat(day ? ['c2phone'] : []).filter(function(id){ return !/^[0-9+\-\s()]{8,20}$/.test($(id).value.trim()); })[0];
     if (badPh){ $('err').textContent = '電話格式好像不太對，再確認一下'; $(badPh).classList.add('bad'); $(badPh).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     var f = loop ? { mode: 'loop', name: $('name').value.trim(), phone: $('phone').value.trim(), meet: $('meet').value.trim(), combo: pick.combo, loop1: $('loop1').value, loop2YN: pick.loop2YN, loop2T: pick.loop2YN === '是' ? $('loop2T').value : '', cane: pick.cane, friend: pick.friend, friendN: frN() ? String(frN()) : '', friendPos: frN() ? frPos.slice(0, frN()).join(',') : '', note: $('note').value.trim() }
