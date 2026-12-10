@@ -85,6 +85,11 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
 .lb-ft a.pri{background:#8a6d43;color:#fff}
 .upd{color:var(--muted);font-size:14px;text-align:center;margin-top:12px}
 .memo a.tel{color:inherit;text-decoration:underline dotted}
+.ft{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45;margin:6px 0;white-space:normal;word-break:break-word}
+.ft th,.ft td{border:1px solid var(--line,#e4dbce);padding:6px 6px;text-align:left;vertical-align:top}
+.ft th{background:var(--soft,#f3ece2);font-weight:600;white-space:nowrap;font-size:13px}
+.ft td.nw{white-space:nowrap;font-weight:600}
+.ft .em{color:var(--muted,#7a7066);font-size:12.5px;margin-top:3px}
 .fleet{width:100%;border-collapse:collapse;white-space:normal;font-size:14.5px;line-height:1.5;margin:4px 0}
 .fleet th,.fleet td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top;word-break:break-word}
 .fleet th{background:var(--soft);font-weight:600;color:var(--muted);font-size:13px;white-space:nowrap}
@@ -125,37 +130,58 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
   /* 2026-10-20 Nicole：車隊那幾行（車序｜車號｜駕駛｜車款｜電話｜緊急聯絡人）改用表格顯示；導航定位長網址改成短連結 */
   function fleetTbl(h){
     var L = String(h || '').split('\n'), out = [], buf = [];
+    /* 2026-12-10 Nicole：有行程欄的表格，車款欄把「黑色 5 人座」放第二行，行程欄可以寬一點 */
+    var car2 = function(s){ s = String(s || ''); return s.replace(/\s+(?=(?:\S+色\s+)?\d+\s*人座)/, '\u0001').split('\u0001').map(function(x){ return '<span style="white-space:nowrap">' + x + '</span>'; }).join('<br>'); };
     var flush = function(){
       if (!buf.length) return;
       var rows = buf.map(function(l){ return l.split('｜').map(function(s){ return s.trim(); }); }), n = Math.max.apply(null, rows.map(function(r){ return r.length; }));
-      var hd = n <= 2 ? ['車序', '車款'] : n <= 5 ? ['車序', '司機', '車號／車款'] : ['車序', '司機', '車號／車款', '緊急聯絡'];
-    out.push('<table class="ft"><thead><tr>' + hd.map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){
-      if (n <= 2) return '<tr><td class="nw">' + r[0] + '</td><td>' + (r[1] || '') + '</td></tr>';
-      if (r.length <= 2) return '<tr><td class="nw">' + r[0] + '</td><td colspan="' + (n <= 5 ? 2 : 3) + '">' + (r[1] || '') + '</td></tr>';   /* 2026-10-20 親友車：第二、三欄合併 */
-      var drv = (r[2] || '') + (r[4] ? '<br>' + r[4] : ''), car = (r[1] || '') + (r[3] ? '<div class="em">' + r[3] + '</div>' : '');
-      if (n <= 5) return '<tr><td class="nw">' + r[0] + '</td><td>' + drv + '</td><td>' + car + '</td></tr>';
-      var em = r.slice(5).join(' '), er = em.replace(/^緊急聯絡人?/, '').trim().match(/^[（(]([^）)]*)[）)]\s*[:：]\s*(.+)$/);
-      return '<tr><td class="nw">' + r[0] + '</td><td>' + drv + '</td><td>' + car + '</td><td>' + (er ? '<div class="em">' + er[1] + '</div>' + er[2] : em) + '</td></tr>';
-    }).join('') + '</tbody></table>');
+      /* 2026-12-10 Nicole：除了負責人以外都沒寫司機（負責人已在上面「禮車負責人」）→ 拿掉司機欄，車號、車款分兩欄 */
+      var noDrv = n >= 3 && n <= 5 && rows.filter(function(r){ return r.length > 2 && r[2] && r[2] !== '—'; }).length <= 1;
+      var hd = noDrv ? ['車序', '車號', '車款'] : n <= 2 ? ['車序', '車款'] : n <= 5 ? ['車序', '司機', '車號／車款'] : ['車序', '司機', '車號／車款', '緊急聯絡'];
+      /* 2026-12-10 Nicole：禮車流程緊接在車隊前面 → 併成表格最右邊的「行程」欄 */
+      var k0 = out.lastIndexOf(''), fw = (k0 >= 0 && /^(禮車流程|Schedule|当日の流れ)：/.test(out[k0 + 1] || '')) ? out.splice(k0 + 1) : null;
+      if (fw) hd = hd.concat(['行程']);
+      var fwCell = fw ? '<td rowspan="' + rows.length + '" style="vertical-align:top;white-space:nowrap">' + fw.join('<br>') + '</td>' : '';
+      out.push('<table class="ft"><thead><tr>' + hd.map(function(x){ return '<th' + (fw && x === '行程' ? '' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r, ri){ return (function(){
+        if (n <= 2) return '<tr><td class="nw">' + r[0] + '</td><td>' + (r[1] || '') + '</td></tr>';
+        if (noDrv) return r.length <= 2 ? '<tr><td class="nw">' + r[0] + '</td><td colspan="2">' + (r[1] || '') + '</td></tr>' : '<tr><td class="nw">' + r[0] + '</td><td class="nw"' + (fw ? ' style="font-size:.85em"' : '') + '>' + (r[1] || '') + '</td><td>' + (fw ? car2(r[3]) : (r[3] || '')) + '</td></tr>';
+        if (r.length <= 2) return '<tr><td class="nw">' + r[0] + '</td><td colspan="' + (n <= 5 ? 2 : 3) + '">' + (r[1] || '') + '</td></tr>';   /* 2026-10-20 親友車：第二、三欄合併寫「親友車」 */
+        var drv = (r[2] || '') + (r[4] ? '<br>' + r[4] : ''), car = (r[1] || '') + (r[3] ? '<div class="em">' + r[3] + '</div>' : '');
+        if (n <= 5) return '<tr><td class="nw">' + r[0] + '</td><td>' + drv + '</td><td>' + car + '</td></tr>';
+        var em = r.slice(5).join(' '), er = em.replace(/^緊急聯絡人?/, '').trim().match(/^[（(]([^）)]*)[）)]\s*[:：]\s*(.+)$/);
+        return '<tr><td class="nw">' + r[0] + '</td><td>' + drv + '</td><td>' + car + '</td><td>' + (er ? '<div class="em">' + er[1] + '</div>' + er[2] : em) + '</td></tr>';
+      })().replace(/<\/tr>$/, ri === 0 ? fwCell + '</tr>' : '</tr>'); }).join('') + '</tbody></table>');
       buf = [];
     };
-    L.forEach(function(l){ if (/^[^｜\s<>]{1,8}[車台]\s*｜/.test(l) && l.split('｜').length >= 2) buf.push(l); else { flush(); out.push(l); } });
-    flush();
+    /* 2026-12-10 Nicole：貴賓接送車表格：車序｜車號｜車款｜行程，下面一列司機、一列聯絡人 */
+    var vbuf = [], VIPR = /^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/, SUBR = /^(司機|聯絡人|Driver|Contact|ドライバー|連絡先)｜/;
+    var flushV = function(){
+      if (!vbuf.length) return;
+      out.push('<table class="ft"><thead><tr><th>車序</th><th>車號</th><th>車款</th><th>行程</th></tr></thead><tbody>' + vbuf.map(function(l){ var v = l.split('｜').map(function(s){ return s.trim(); });
+        if (SUBR.test(l)) return '<tr><td class="nw">' + v[0] + '</td><td colspan="3">' + v.slice(1).join(' ') + '</td></tr>';
+        return '<tr><td class="nw">' + v[0] + '</td><td class="nw" style="font-size:.85em">' + (v[1] || '') + '</td><td>' + car2(v[2]) + '</td><td style="white-space:nowrap">' + String(v[3] || '').split(' / ').join('<br>') + '</td></tr>'; }).join('') + '</tbody></table>');
+      vbuf = [];
+    };
+    L.forEach(function(l){ if (VIPR.test(l) || (vbuf.length && SUBR.test(l))) { flush(); vbuf.push(l); return; } flushV();
+      if (/^[^｜\s<>]{1,8}[車台]\s*｜/.test(l) && l.split('｜').length >= 2) buf.push(l); else { flush(); out.push(l); } });
+    flush(); flushV();
     return out.join('\n').replace(/\n?(<table class="(?:ft|fleet)">[\s\S]*?<\/table>)\n?/g, '$1')
       .replace(/導航定位：(https:\/\/[^\s<]+)/g, '導航定位：<a href="$1" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">開啟 Google 地圖</a>');
   }
+
   
   function render(t){
     // 2026-10-20 地點那行的地址可以直接點開 Google 地圖導航
     // 2026-10-20 Nicole：車隊改成表格（車序／司機・電話／車號・車款／緊急聯絡），導航定位只顯示「開啟地圖」
     var src = String(t || '').split('\n'), L = [], fl = [];
+    var hasV = /^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/m.test(String(t || ''));   /* 2026-12-10 Nicole：有貴賓接送車的單，車隊表格跟後台派車單同一格式（車序｜車號｜車款｜行程） */
     var flush = function(){ if (!fl.length) return; L.push('<table class="fleet"><thead><tr><th>車序</th><th>司機</th><th>車號／車款</th><th>緊急聯絡</th></tr></thead><tbody>' + fl.map(function(p){
         var em = String(p[5] || '').replace(/^緊急聯絡人?/, '').trim(), er = em.match(/^[（(]([^）)]*)[）)]\s*[：:]\s*(.+)$/);
         if (p.length <= 3 && /親友/.test(p[1])) return '<tr><td>' + esc(p[0]) + '</td><td colspan="3">' + esc(p[1]) + '</td></tr>';   /* 2026-10-20 親友車整列合併 */
         return '<tr><td>' + esc(p[0]) + '</td><td>' + esc(p[2] || '') + (p[4] ? '<br>' + esc(p[4]) : '') + '</td><td><span style="white-space:nowrap">' + esc(p[1] || '') + '</span>' + (p[3] ? '<br><span class="sub">' + esc(p[3]) + '</span>' : '') + '</td><td>' + (er ? '<span class="sub">' + esc(er[1]) + '</span><br>' + esc(er[2]) : esc(em.replace(/^[：:]/, ''))) + '</td></tr>'; }).join('') + '</tbody></table>'); fl = []; };
     src.forEach(function(l){
       var p = l.split('｜').map(function(z){ return z.trim(); });
-      if ((p.length >= 4 || (p.length <= 3 && p.length >= 2 && /親友/.test(p[1]))) && /[車台]/.test(p[0]) && p[0].length <= 8){   /* 2026-10-20 親友車也列進車隊表格 */ fl.push(p); return; }
+      if (!hasV && (p.length >= 4 || (p.length <= 3 && p.length >= 2 && /親友/.test(p[1]))) && /[車台]/.test(p[0]) && p[0].length <= 8){   /* 2026-10-20 親友車也列進車隊表格 */ fl.push(p); return; }
       flush();
       var nv = l.match(/^(導航定位[：:]\s*)(https:\/\/\S+)$/); if (nv){ L.push(esc(nv[1]) + '<a href="' + nv[2] + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">開啟 Google 地圖</a>'); return; }
       var m = l.match(/^([A-Z][.．] [^：\n]{1,12}：)(.+)$/); if (!m || /https?:/.test(m[2])){ L.push(esc(l)); return; }
