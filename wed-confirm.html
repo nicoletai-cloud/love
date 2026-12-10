@@ -239,6 +239,9 @@ button.go:disabled{opacity:.6}
   var $ = function(id){ return document.getElementById(id); };
   var segReady = false, pick = {}, frPos = [], CARN = 0, PLAN = 0, idToken = '', no = '', k = '', PREVIEW = false;
   function q(){ var Q = new URLSearchParams(location.search); no = (Q.get('no') || '').trim(); k = (Q.get('k') || '').trim(); PREVIEW = Q.get('preview') === '1'; }
+  function getJ(body, n){ n = n || 3; var ac = (n > 1 && window.AbortController) ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 8000) : 0;   /* 2026-12-10 nTai：Google 回應偶爾卡住（實測約 1/4 次超過 10 秒），開頁讀取 8 秒沒回就自動再試，最多 3 次（最後一次不設限） */
+    return fetch(BOT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined }).then(function(r){ return r.json(); })
+      .then(function(j){ clearTimeout(to); return j; }, function(e){ clearTimeout(to); if (n > 1) return getJ(body, n - 1); throw e; }); }
   function post(body){ return fetch(BOT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); }); }
   function bad(t){ $('loading').hidden = true; $('bad').hidden = false; $('bad').textContent = t; }
   function setPick(key, v){
@@ -513,7 +516,7 @@ button.go:disabled{opacity:.6}
     fill2(); }
   function fill2(){
     if (!no || !k){ if (PREVIEW) return fill({ no: no || 'W20261025-01', couple: '王大明 & 林小美', date: '2026-10-25', cars: '特斯拉 Model X 1 台、Model 3 2 台', carN: 3, hours: 4, pre: { name: '林小美', phone: '0912345678', meet: '台北市大安區和平東路二段 1 號', wed: '新北市板橋區文化路一段 100 號', start: '08:30', cane: '' } }); return bad('連結不完整，請回到 LINE 重新點一次客服傳的連結。'); }
-    post({ action: 'wedConfirm', op: 'load', no: no, k: k }).then(function(j){
+    getJ({ action: 'wedConfirm', op: 'load', no: no, k: k }).then(function(j){
       if (!j || !j.ok) return bad((j && j.error) || '找不到這張訂單，請回到 LINE 告訴客服。');
       fill(j);
     }).catch(function(){ bad('讀取失敗，請檢查網路後重新整理。'); });

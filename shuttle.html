@@ -48,8 +48,9 @@ a{color:inherit}
   var Q=new URLSearchParams(location.search),no=(Q.get('no')||'').trim(),s=(Q.get('s')||'').trim();
   function bad(t){document.getElementById('msg').textContent=t}
   if(!no||!s){bad('連結不完整，請回到 LINE 重新點一次連結。');return}
-  fetch(BOT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'wedMemo',op:'shuttle',no:no,s:s})})
-    .then(function(r){return r.json()})
+  function getJ(body,n){n=n||3;var ac=(n>1&&window.AbortController)?new AbortController():null,to=ac?setTimeout(function(){ac.abort()},8000):0;   /* 2026-12-10 nTai：Google 回應偶爾卡住，8 秒沒回就自動再試，最多 3 次 */
+    return fetch(BOT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac?ac.signal:undefined}).then(function(r){return r.json()}).then(function(j){clearTimeout(to);return j},function(e){clearTimeout(to);if(n>1)return getJ(body,n-1);throw e})}
+  getJ({action:'wedMemo',op:'shuttle',no:no,s:s})
     .then(function(j){if(!j||!j.ok){bad((j&&j.error)||'暫時讀不到行程，請稍後再試。');return}document.getElementById('wrap').innerHTML=j.html;if(j.title)document.title=j.title})
     .catch(function(){bad('網路不穩，請稍後重新整理一次。')});
 })();
