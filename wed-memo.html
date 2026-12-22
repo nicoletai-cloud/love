@@ -186,6 +186,10 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
   function monTxt(bal, text){ return +bal > 0 ? '月結，用車當天只收' + (/甘蔗固定費/.test(String(text || '')) ? '司機禮＋甘蔗固定費 ' : '司機禮 ') + money(bal) : '月結，用車當天不用付款'; }
   function bad(t){ $('loading').hidden = true; $('bad').hidden = false; $('bad').textContent = t; }
   function md(d){ var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '/' + (+m[2]) + '/' + (+m[3]) : ''; }
+  /* 2026-12-22 nTai：同一張單分兩天用車（內容開頭有兩行以上日期）→ 標題的用車日期兩天都寫 */
+  function mdAll(j){ var y = +String(j.date || '').slice(0, 4), mm = +String(j.date || '').slice(5, 7), out = [];
+    String(j.text || '').split('\n').slice(0, 14).forEach(function(l){ var m = l.match(/^(\d{2})\/(\d{2}) ?\([^)]{1,3}\) \d{1,2}:\d{2}/); if (m){ var k = +m[1]; out.push((y + (k - mm > 6 ? -1 : mm - k > 6 ? 1 : 0)) + '/' + k + '/' + (+m[2])); } });
+    return out.length > 1 ? out.join('、') : md(j.date); }
   function tm(t){ var d = new Date(+t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function payTxt(p, bal){ return p === 'cash' ? '尾款付款方式：用車當天付現金' : p === 'transfer' ? '尾款付款方式：提前匯款' : p === 'split' ? '尾款付款方式：尾款匯款，司機禮現場交給司機' : p === 'paid' ? '尾款已付清' : '月結'; }
   function setPay(p){ pay = p; Array.prototype.forEach.call(document.querySelectorAll('.opt'), function(b){ b.setAttribute('aria-pressed', b.dataset.pay === p ? 'true' : 'false'); }); }
@@ -248,7 +252,7 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
   
   function show(j){
     J = j; $('loading').hidden = true; $('main').hidden = false;
-    $('head').textContent = '訂單編號：' + j.no + (j.date ? '｜用車日期：' + md(j.date) : '') + (j.couple ? '\n' + j.couple : '');
+    $('head').textContent = '訂單編號：' + j.no + (j.date ? '｜用車日期：' + mdAll(j) : '') + (j.couple ? '\n' + j.couple : '');
     // 2026-10-19 參考資料不顯示檔名和網址：「參考資料 1 https://…」變成可點的「參考資料 1」
     var esc = function(v){ return String(v).replace(/[&<>"']/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
     $('memo').innerHTML = fleetTbl(esc(vipPre(j.text || ''))).replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, function(_, t, u){ return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + t + '</a>'; }).replace(/(參考資料|Reference|参考資料) ?(\d+) (https:\/\/(?:drive|docs)\.google\.com\/[^\s<、，,]+)/g, function(_, w, n, u){ var m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/); if (!m) return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + w + ' ' + n + '</a>';
@@ -323,7 +327,7 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
     document.querySelector('h1').textContent = '用車確認單'; document.title = '用車確認單｜好好禮車';
     return getJ({ action: 'wedMemo', op: 'share', no: no, s: sk }).then(function(j){ if (!j || !j.ok) throw new Error((j && j.error) || '讀取失敗');
       $('loading').hidden = true; $('share').hidden = false;
-      $('shHead').textContent = '訂單編號：' + j.no + (j.date ? '｜用車日期：' + md(j.date) : '') + (j.couple ? '\n' + j.couple : '');
+      $('shHead').textContent = '訂單編號：' + j.no + (j.date ? '｜用車日期：' + mdAll(j) : '') + (j.couple ? '\n' + j.couple : '');
       $('shOk').textContent = j.upd ? '內容更新中，以下是 ' + (j.at ? tm(j.at) : '上次') + ' 確認的版本' : '✓ 新人已確認' + (j.at ? '（' + tm(j.at) + '）' : '');
       var esc = function(t){ return String(t).replace(/[&<>"']/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
       $('shMemo').innerHTML = fleetTbl(esc(j.text || '')).replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, function(_, t, u){ return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + t + '</a>'; }).replace(/(參考資料|Reference|参考資料) ?(\d+) (https:\/\/(?:drive|docs)\.google\.com\/[^\s<、，,]+)/g, function(_, w, n, u){ var m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/); if (!m) return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + w + ' ' + n + '</a>';
@@ -337,7 +341,7 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
         $('shPay').hidden = false; $('shPayWrap').hidden = false; if (!P.mon && !P.done && P.bank){ $('shBankLbl').textContent = P.how === 'cash' ? '如需改用匯款，匯款帳戶如下' : '匯款帳戶'; $('shBankTxt').textContent = P.bank; $('shBank').hidden = false; }
       }
       var shareUrl = function(){ var u = new URL(location.href); u.searchParams.delete('p'); if (!$('shPayChk').checked) u.searchParams.set('p', '0'); return u.toString(); };
-      var setLine = function(){ $('shLine').href = 'https://line.me/R/share?text=' + encodeURIComponent('好好禮車｜用車確認單' + (j.date ? '（' + md(j.date) + '）' : '') + '\n' + (noPay ? location.href : shareUrl())); };
+      var setLine = function(){ $('shLine').href = 'https://line.me/R/share?text=' + encodeURIComponent('好好禮車｜用車確認單' + (j.date ? '（' + mdAll(j) + '）' : '') + '\n' + (noPay ? location.href : shareUrl())); };
       $('shPayChk').onchange = setLine; setLine();
     }).catch(function(e){ bad(e.message || '讀取失敗，請向新人索取最新的連結。'); });
   }
