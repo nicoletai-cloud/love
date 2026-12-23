@@ -261,9 +261,10 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
     if (j.mon) $('payBox').hidden = true;
     /* 2026-11-19 Nicole：尾款已付清的單，不讓客人選尾款付款方式，直接顯示已付清 */
     if (j.done && !j.mon) $('payBox').innerHTML = '<h2>尾款</h2><div class="warnbox">' + (j.redOn && +j.red > 0 ? '✓ 尾款已收到，謝謝您。用車當天請將司機禮 ' + money(j.red) + ' 交給現場禮車負責人；如有加時，加時費用也一併交給負責人即可。' : '✓ 尾款已付清，用車當天不需再付款；如有加時，加時費用再交給現場禮車負責人即可。') + '</div>';   /* 2026-11-20 Nicole：尾款已匯、司機禮現場給的客人，不要寫成全部付清 */
-    $('amtCash').textContent = '金額 ' + money(j.bal) + '（尾款及司機禮）'; $('amtXfer').textContent = '金額 ' + money(j.bal);
+    /* 2026-12-23 尾款已收到時，付款選項已換成「已付清」，不再填金額（原本找不到欄位會出錯，客人看到英文錯誤） */
+    if ($('amtCash')){ $('amtCash').textContent = '金額 ' + money(j.bal) + '（尾款及司機禮）'; $('amtXfer').textContent = '金額 ' + money(j.bal); }
     /* 2026-11-19 Nicole：多一個選項「尾款匯款，司機禮現場交給司機」，金額分開寫 */
-    if (+j.red > 0 && +j.bal > +j.red){ $('optSplit').hidden = false; $('amtSplit').textContent = '匯款 ' + money(j.bal - j.red) + '（尾款）＋ 現場 ' + money(j.red) + '（司機禮）'; }
+    if ($('optSplit') && +j.red > 0 && +j.bal > +j.red){ $('optSplit').hidden = false; $('amtSplit').textContent = '匯款 ' + money(j.bal - j.red) + '（尾款）＋ 現場 ' + money(j.red) + '（司機禮）'; }
     var C = ('conf' in j) ? j.conf : (j.ok && typeof j.ok === 'object' ? j.ok : null);   // 2026-10-19 客人確認紀錄改放 conf（ok 只代表讀取成功）
     if (C && (C.pay === 'transfer' || C.pay === 'split') && !(j.fix && j.fix.at > C.at)){ setPay(C.pay); return done('ok'); }
     if (C){ setPay(C.pay === 'none' || C.pay === 'paid' ? '' : C.pay); $('okChk').checked = true; $('prevOk').hidden = false; $('prevOk').textContent = '你已於 ' + tm(C.at) + ' 確認過（' + payTxt(C.pay, j.bal) + '），如需更改付款方式可以重新送出。'; }
