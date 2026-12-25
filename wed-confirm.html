@@ -521,16 +521,18 @@ button.go:disabled{opacity:.6}
       fill(j);
     }).catch(function(){ bad('讀取失敗，請檢查網路後重新整理。'); });
   }
+  // 2026-12-25 讓系統知道這位是已預約的客人，加好友時不發新客人的歡迎訊息；失敗不影響填寫
+  function tell(op){ q(); if (PREVIEW || !no || !k) return; try { fetch(BOT, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'wedConfirm', op: op, no: no, k: k, idToken: op === 'seen' ? idToken : '' }) }).catch(function(){}); } catch (e) {} }
   if (LIFF_ID && window.liff){
     liff.init({ liffId: LIFF_ID }).then(function(){
       if (!liff.isLoggedIn()){
-        if (liff.isInClient()){ liff.login({ redirectUri: location.href }); return; }
+        if (liff.isInClient()){ tell('gate'); liff.login({ redirectUri: location.href }); return; }
         // 從 FB／IG 或一般瀏覽器打開：先說明為什麼要用 LINE，客人按了才登入
         $('loading').hidden = true; $('lineGate').hidden = false;
-        $('lineGo').onclick = function(){ liff.login({ redirectUri: location.href }); };
+        $('lineGo').onclick = function(){ tell('gate'); liff.login({ redirectUri: location.href }); };
         return;
       }
-      idToken = liff.getIDToken() || ''; load();
+      idToken = liff.getIDToken() || ''; if (idToken) tell('seen'); load();
     }).catch(function(){ load(); });
   } else load();
 })();
