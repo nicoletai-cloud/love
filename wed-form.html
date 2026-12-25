@@ -163,6 +163,10 @@ button.go:disabled{opacity:.6}
         <div class="decosum" id="decoSum"></div>
       </div>
     </div>
+    <!-- 2026-12-25 nTai：來源題 10/15 上傳舊版檔案時被蓋掉，補回（送出 foundVia，後台自動帶「客人怎麼找到我們」） -->
+    <div class="field"><label class="q">請問您是從哪裡知道好好禮車的？（選填）</label>
+      <div class="chips" data-pick="via"><button type="button" class="chip">Google 搜尋／地圖</button><button type="button" class="chip">Instagram</button><button type="button" class="chip">Facebook</button><button type="button" class="chip">Threads</button><button type="button" class="chip">婚顧／婚禮廠商介紹</button><button type="button" class="chip">朋友介紹</button><button type="button" class="chip">網路文章／論壇</button><button type="button" class="chip" data-other>其他</button></div><input id="viaOther" class="sub" placeholder="例如：朋友或婚顧的名字" hidden>
+    </div>
     </div>
 
     <div class="err" id="err"></div>
@@ -478,7 +482,7 @@ button.go:disabled{opacity:.6}
     if (pick.deco === '指定車頭彩' && $('signOn').checked && !sign) return fail('請填寫木牌上的英文名字', $('signName'));
     var body = { action: 'wedForm', hp: $('hp').value, no: $('no').value.trim(), groom: $('groom').value.trim(), bride: $('bride').value.trim(), role: role, rel: rel, phone: $('phone').value.trim(),
       start: $('start').value, end: $('end').value, meet: $('meet').value.trim(), wed: '',
-      route: '', meetL: val('meetL'), wedL: '', dayFlow: Array.prototype.filter.call($('dayFlow').children, function(c){ return c.getAttribute('aria-pressed') === 'true'; }).map(function(c){ return c.textContent; }).join('、'), note: $('note').value.trim(), cane: pick.cane, deco: pick.deco, decoStyle: dz ? (dz.code + (dz.name || DECO_N[dz.code] ? '. ' + (dz.name || DECO_N[dz.code]) : '')) : '', decoSign: sign, decoFee: dz ? String(decoFee()) : '' };
+      foundVia: val('via'), route: '', meetL: val('meetL'), wedL: '', dayFlow: Array.prototype.filter.call($('dayFlow').children, function(c){ return c.getAttribute('aria-pressed') === 'true'; }).map(function(c){ return c.textContent; }).join('、'), note: $('note').value.trim(), cane: pick.cane, deco: pick.deco, decoStyle: dz ? (dz.code + (dz.name || DECO_N[dz.code] ? '. ' + (dz.name || DECO_N[dz.code]) : '')) : '', decoSign: sign, decoFee: dz ? String(decoFee()) : '' };
     /* 2026-10-24 地點對應：第一個「迎娶地點」→ 系統的 B（迎娶地點）；沒有迎娶就以集合地點當迎娶；其他地點依序 → 停靠地點 1–5（名稱存成「類型・名稱」）；路線代號跟著換成系統上的代號 */
     var SB = stopBlocks(), wi = -1, map = { A: 'A' }, oi = 0;
     for (var si = 0; si < SB.length; si++){ if (!SB[si].querySelector('.sAddr').value.trim()) return fail('請填寫地點 ' + LET.charAt(si) + ' 的地址', SB[si].querySelector('.sAddr')); if (stopType(SB[si]) === '其他地點' && !stopName(SB[si])) return fail('請填寫地點 ' + LET.charAt(si) + ' 的名稱', SB[si].querySelector('.sName')); if (wi < 0 && stopType(SB[si]) === '迎娶地點') wi = si; }
