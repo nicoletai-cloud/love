@@ -188,7 +188,7 @@ button.go:disabled{opacity:.6}
   var pick = {}, route = [], later = false;
   var Q = new URLSearchParams(location.search), no = (Q.get('no') || Q.get('entry.1571552052') || '').trim();
   /* 2026-12-30 Nicole：不成交的訂單關閉填表連結（打開只看到「連結已失效」，不能送出） */
-  var CLOSED = ['20270117TP03'];
+  var CLOSED = [];
   if (CLOSED.indexOf(no.toUpperCase()) >= 0){
     document.getElementById('h1').textContent = '這個連結已失效';
     document.getElementById('lead').textContent = '這份表單目前無法填寫，如有問題請直接回覆 LINE 訊息。';
