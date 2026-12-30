@@ -197,6 +197,8 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
   /* 2026-12-10 Nicole：有貴賓接送車的單，確認前也用司機派車單同樣的表格（車號先寫 —，貴賓接送車不給車牌、司機） */
   function vipPre(t){
     var VIP = /^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/, CAR = /^[^｜\s<>]{1,8}[車台]\s*$/, L = String(t || '').split('\n');
+    /* 2026-12-30 nTai：上午、下午分開列的單，地點在表格上面；確認前補一行車牌說明 */
+    if (/^【上午】/m.test(String(t || '')) && !/正式用車確認單」提供/.test(t)){ var li = -1; L.forEach(function(l, n){ var q = l.split('｜'); if (q.length === 2 && CAR.test(q[0]) && !/親友/.test(q[1])) li = n; }); if (li >= 0) L.splice(li + 1, 0, '車牌號碼會在您確認後的「正式用車確認單」提供'); return L.join('\n'); }
     if (!L.some(function(l){ return VIP.test(l); })) return t;
     var masked = L.some(function(l){ var p = l.split('｜'); return !VIP.test(l) && p.length === 2 && CAR.test(p[0]) && !/親友/.test(p[1]); });
     if (!masked) return t;
