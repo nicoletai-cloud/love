@@ -20,6 +20,10 @@ h2{font-size:19px;margin:0 0 10px}
 .lead{color:var(--muted);font-size:15px;margin:0 0 12px;white-space:pre-line}
 .load{color:var(--muted);padding:30px 0;text-align:center;white-space:pre-line}
 .memo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;white-space:pre-wrap;word-break:break-word;font-size:15.5px;line-height:1.75}
+/* 2026-12-30 nTai：獨立行程（例：長輩接送車）另外放一個頁籤 */
+.xtabs{display:flex;gap:8px;margin:0 0 10px}
+.xtabs button{flex:1;min-height:44px;font:inherit;font-size:16px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer}
+.xtabs button[aria-selected="true"]{color:#fff;background:#8a6d43;border-color:#8a6d43}
 .side{display:grid;gap:14px;align-content:start}
 .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;font:inherit;color:var(--fg);background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
 .opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -252,14 +256,24 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
   }
 
   
+  /* 2026-12-30 nTai：內容裡用【頁籤：名稱】…【頁籤結束】包起來的段落，拆成另外的頁籤；沒有標記的單照原本顯示 */
+  function xtabs(el, text, html){
+    var X = [], main = String(text || '').replace(/\n*【頁籤：([^】\n]+)】\n([\s\S]*?)\n【頁籤結束】/g, function(_, t, b){ X.push([t.trim(), b.trim()]); return ''; });
+    el.innerHTML = html(main); if (!X.length) return;
+    var P = [['結婚禮車', el]], bar = document.createElement('div'); bar.className = 'xtabs'; bar.setAttribute('role', 'tablist');
+    X.forEach(function(x){ var d = document.createElement('div'); d.className = 'memo'; d.hidden = true; d.innerHTML = html(x[1]); P[P.length - 1][1].after(d); P.push([x[0], d]); });
+    P.forEach(function(p, i){ var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i ? 'false' : 'true'); b.textContent = p[0]; p[1].setAttribute('role', 'tabpanel');
+      b.onclick = function(){ P.forEach(function(q, n){ q[1].hidden = n !== i; bar.children[n].setAttribute('aria-selected', n === i ? 'true' : 'false'); }); }; bar.appendChild(b); });
+    el.before(bar);
+  }
   function show(j){
     J = j; $('loading').hidden = true; $('main').hidden = false;
     $('head').textContent = '訂單編號：' + j.no + (j.date ? '｜用車日期：' + mdAll(j) : '') + (j.couple ? '\n' + j.couple : '');
     // 2026-10-19 參考資料不顯示檔名和網址：「參考資料 1 https://…」變成可點的「參考資料 1」
     var esc = function(v){ return String(v).replace(/[&<>"']/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
-    $('memo').innerHTML = fleetTbl(esc(vipPre(j.text || ''))).replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, function(_, t, u){ return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + t + '</a>'; }).replace(/(參考資料|Reference|参考資料) ?(\d+) (https:\/\/(?:drive|docs)\.google\.com\/[^\s<、，,]+)/g, function(_, w, n, u){ var m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/); if (!m) return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + w + ' ' + n + '</a>';
+    xtabs($('memo'), vipPre(j.text || ''), function(tx){ return fleetTbl(esc(tx)).replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, function(_, t, u){ return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + t + '</a>'; }).replace(/(參考資料|Reference|参考資料) ?(\d+) (https:\/\/(?:drive|docs)\.google\.com\/[^\s<、，,]+)/g, function(_, w, n, u){ var m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/); if (!m) return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + w + ' ' + n + '</a>';
       return '<a class="th" href="' + u + '" target="_blank" rel="noopener" data-fid="' + m[1] + '" data-ttl="' + w + ' ' + n + '"><img src="https://drive.google.com/thumbnail?id=' + m[1] + '&amp;sz=w300" alt="' + w + ' ' + n + '" loading="lazy" onerror="this.remove()"><span>' + w + ' ' + n + '</span></a>'; })
-      .replace(/(<\/a>)、(?=<a class="th")/g, '$1');   // 2026-10-20 Nicole：附件直接顯示小縮圖，點了用小視窗放大
+      .replace(/(<\/a>)、(?=<a class="th")/g, '$1'); });   // 2026-10-20 Nicole：附件直接顯示小縮圖，點了用小視窗放大
     if (j.mon) $('payBox').hidden = true;
     /* 2026-11-19 Nicole：尾款已付清的單，不讓客人選尾款付款方式，直接顯示已付清 */
     if (j.done && !j.mon) $('payBox').innerHTML = '<h2>尾款</h2><div class="warnbox">' + (j.redOn && +j.red > 0 ? '✓ 尾款已收到，謝謝您。用車當天請將司機禮 ' + money(j.red) + ' 交給現場禮車負責人；如有加時，加時費用也一併交給負責人即可。' : '✓ 尾款已付清，用車當天不需再付款；如有加時，加時費用再交給現場禮車負責人即可。') + '</div>';   /* 2026-11-20 Nicole：尾款已匯、司機禮現場給的客人，不要寫成全部付清 */
@@ -332,9 +346,9 @@ a.line{display:flex;align-items:center;justify-content:center;gap:22px;backgroun
       $('shHead').textContent = '訂單編號：' + j.no + (j.date ? '｜用車日期：' + mdAll(j) : '') + (j.couple ? '\n' + j.couple : '');
       $('shOk').textContent = j.upd ? '內容更新中，以下是 ' + (j.at ? tm(j.at) : '上次') + ' 確認的版本' : '✓ 新人已確認' + (j.at ? '（' + tm(j.at) + '）' : '');
       var esc = function(t){ return String(t).replace(/[&<>"']/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
-      $('shMemo').innerHTML = fleetTbl(esc(j.text || '')).replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, function(_, t, u){ return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + t + '</a>'; }).replace(/(參考資料|Reference|参考資料) ?(\d+) (https:\/\/(?:drive|docs)\.google\.com\/[^\s<、，,]+)/g, function(_, w, n, u){ var m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/); if (!m) return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + w + ' ' + n + '</a>';
+      xtabs($('shMemo'), j.text || '', function(tx){ return fleetTbl(esc(tx)).replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, function(_, t, u){ return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + t + '</a>'; }).replace(/(參考資料|Reference|参考資料) ?(\d+) (https:\/\/(?:drive|docs)\.google\.com\/[^\s<、，,]+)/g, function(_, w, n, u){ var m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/); if (!m) return '<a href="' + u + '" target="_blank" rel="noopener" style="color:#8a6d43;text-decoration:underline">' + w + ' ' + n + '</a>';
         return '<a class="th" href="' + u + '" target="_blank" rel="noopener" data-fid="' + m[1] + '" data-ttl="' + w + ' ' + n + '"><img src="https://drive.google.com/thumbnail?id=' + m[1] + '&amp;sz=w300" alt="' + w + ' ' + n + '" loading="lazy" onerror="this.remove()"><span>' + w + ' ' + n + '</span></a>'; })
-        .replace(/(<\/a>)、(?=<a class="th")/g, '$1');
+        .replace(/(<\/a>)、(?=<a class="th")/g, '$1'); });
       var P = j.pay, noPay = Q.get('p') === '0';
       if (P && !noPay && (P.mon || P.bal > 0)){
         var hw = P.how === 'cash' ? '用車當天付現金（請將尾款及司機禮包成一包，交給現場禮車負責人，可由親友轉交）' : P.how === 'transfer' ? '提前匯款（最晚用車前一天匯款完成，請勿於用車當天匯款）' : P.how === 'split' ? '尾款匯款 ' + money(P.bal - (+P.red || 0)) + '（最晚用車前一天），司機禮 ' + money(+P.red || 0) + ' 用車當天交給司機' : '';
